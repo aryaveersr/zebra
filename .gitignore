@@ -1,0 +1,7 @@
+# LSP Cache
+.cache/
+
+# Ros2
+build/
+install/
+log/
