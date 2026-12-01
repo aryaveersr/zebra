@@ -2,8 +2,11 @@
 #define SWERVE_CONTROLLER_HPP
 
 #include "controller_interface/controller_interface.hpp"
+#include "geometry_msgs/msg/twist.hpp"
 #include <controller_interface/controller_interface_base.hpp>
 #include <string>
+#include <tf2_ros/buffer.h>
+#include <tf2_ros/transform_listener.h>
 #include <vector>
 
 namespace swerve_controller {
@@ -33,8 +36,16 @@ public:
   update(const rclcpp::Time &time, const rclcpp::Duration &period) override;
 
 private:
+  // Joint names (parameters).
   std::vector<std::string> wheel_joints_;
   std::vector<std::string> steering_joints_;
+
+  std::vector<std::pair<double, double>> wheel_offsets_;
+  double wheel_radius_;
+
+  // Reading tele-op messages.
+  rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr twist_sub_;
+  geometry_msgs::msg::Twist::SharedPtr twist_msg_;
 };
 
 } // namespace swerve_controller

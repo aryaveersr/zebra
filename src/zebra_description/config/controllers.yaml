@@ -10,6 +10,10 @@ controller_manager:
 
 swerve_controller:
     ros__parameters:
+        half_width: 0.17
+        half_length: 0.2375
+        wheel_radius: 0.0625
+
         # Front-left, front-right, rear-left, rear-right
         wheel_joints:
             [

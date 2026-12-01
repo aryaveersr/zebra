@@ -15,6 +15,15 @@ controller_interface::CallbackReturn SwerveController::on_init() {
                                                     std::vector<std::string>{});
   node->declare_parameter<std::vector<std::string>>("steering_joints",
                                                     std::vector<std::string>{});
+  node->declare_parameter<double>("half_width", 0.0);
+  node->declare_parameter<double>("half_length", 0.0);
+  node->declare_parameter<double>("wheel_radius", 0.0);
+
+  // Subscribe to the twist command topic.
+  twist_sub_ = node->create_subscription<geometry_msgs::msg::Twist>(
+      "/cmd_vel", 10, [this](const geometry_msgs::msg::Twist::SharedPtr msg) {
+        this->twist_msg_ = msg;
+      });
 
   return controller_interface::CallbackReturn::SUCCESS;
 }
@@ -27,13 +36,24 @@ SwerveController::on_configure(const rclcpp_lifecycle::State &previous_state) {
   // Read parameter values and configure the controller.
   node->get_parameter("wheel_joints", wheel_joints_);
   node->get_parameter("steering_joints", steering_joints_);
+  node->get_parameter("wheel_radius", wheel_radius_);
+
+  double half_width, half_length;
+  node->get_parameter("half_width", half_width);
+  node->get_parameter("half_length", half_length);
+
+  wheel_offsets_.clear();
+  wheel_offsets_.push_back(std::make_pair(half_length, half_width));
+  wheel_offsets_.push_back(std::make_pair(half_length, -half_width));
+  wheel_offsets_.push_back(std::make_pair(-half_length, half_width));
+  wheel_offsets_.push_back(std::make_pair(-half_length, -half_width));
 
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
 controller_interface::InterfaceConfiguration
 SwerveController::command_interface_configuration() const {
-  // Request command interfaces (the joints that we send commands to).
+  // Request command interfaces (to send commands to).
   // Extract the list of interface names from the joint names provided.
   std::vector<std::string> interfaces;
 
@@ -83,21 +103,35 @@ SwerveController::update(const rclcpp::Time &time,
     return controller_interface::return_type::ERROR;
   }
 
-  constexpr double forward_wheel_speed = 1.0;
-
-  for (std::size_t i = 0; i < wheel_joints_.size(); ++i) {
-    const bool right_wheel = i % 2 == 1;
-    const double wheel_speed =
-        right_wheel ? -forward_wheel_speed : forward_wheel_speed;
-
-    if (!command_interfaces_[i].set_value(wheel_speed)) {
-      return controller_interface::return_type::ERROR;
+  if (!twist_msg_) {
+    for (std::size_t i = 0; i < wheel_joints_.size(); ++i) {
+      if (!command_interfaces_[i].set_value(0.0)) {
+        return controller_interface::return_type::ERROR;
+      }
     }
+
+    return controller_interface::return_type::OK;
   }
 
   const auto steering_offset = wheel_joints_.size();
-  for (std::size_t i = 0; i < steering_joints_.size(); ++i) {
-    if (!command_interfaces_[steering_offset + i].set_value(0.0)) {
+
+  auto v = twist_msg_->linear;
+  auto w = twist_msg_->angular.z;
+
+  for (std::size_t i = 0; i < wheel_joints_.size(); ++i) {
+    const double Ix = wheel_offsets_[i].first;
+    const double Iy = wheel_offsets_[i].second;
+
+    const double vix = v.x - Iy * w;
+    const double viy = v.y + Ix * w;
+
+    const double vi = std::sqrt(vix * vix + viy * viy);
+    const double vtheta = std::atan2(viy, vix);
+
+    const double sign = (i % 2 == 0) ? 1.0 : -1.0;
+
+    if (!command_interfaces_[i].set_value(vi * sign / wheel_radius_) ||
+        !command_interfaces_[i + steering_offset].set_value(-vtheta)) {
       return controller_interface::return_type::ERROR;
     }
   }
