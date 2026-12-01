@@ -1,0 +1,13 @@
+{
+    "plugins": ["@prettier/plugin-xml"],
+    "xmlWhitespaceSensitivity": "ignore",
+    "tabWidth": 4,
+    "overrides": [
+        {
+            "files": ["*.gazebo", "*.xacro", "*.ros2control"],
+            "options": {
+                "parser": "xml"
+            }
+        }
+    ]
+}

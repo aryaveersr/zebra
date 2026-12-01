@@ -8,3 +8,6 @@ log/
 
 # Language Servers
 compile_commands.json
+
+# Node
+node_modules/

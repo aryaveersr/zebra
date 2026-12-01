@@ -1,0 +1,15 @@
+{
+    "name": "zebra_ws",
+    "version": "1.0.0",
+    "description": "",
+    "main": "index.js",
+    "scripts": {
+        "format": "prettier --write ."
+    },
+    "keywords": [],
+    "type": "commonjs",
+    "devDependencies": {
+        "@prettier/plugin-xml": "3.4.2",
+        "prettier": "3.10.1"
+    }
+}

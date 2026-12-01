@@ -1,4 +1,2 @@
-<?xml version="1.0"?>
-<robot name="zebra" xmlns:xacro="http://www.ros.org/wiki/xacro">
-
-</robot>
+<?xml version="1.0" ?>
+<robot name="zebra" xmlns:xacro="http://www.ros.org/wiki/xacro" />
