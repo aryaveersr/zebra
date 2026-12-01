@@ -5,3 +5,6 @@
 build/
 install/
 log/
+
+# Language Servers
+compile_commands.json
