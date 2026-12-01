@@ -91,6 +91,10 @@ SwerveController::on_deactivate(const rclcpp_lifecycle::State &previous_state) {
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
+constexpr double PI = 3.14159265358979323846;
+
+double wrap_to_pi(double angle) { return std::fmod(angle + PI, 2.0 * PI) - PI; }
+
 controller_interface::return_type
 SwerveController::update(const rclcpp::Time &time,
                          const rclcpp::Duration &period) {
@@ -129,6 +133,14 @@ SwerveController::update(const rclcpp::Time &time,
     const double vtheta = std::atan2(viy, vix);
 
     const double sign = (i % 2 == 0) ? 1.0 : -1.0;
+
+    if (vi < 1e-4) {
+      if (!command_interfaces_[i].set_value(0.0)) {
+        return controller_interface::return_type::ERROR;
+      }
+
+      continue;
+    }
 
     if (!command_interfaces_[i].set_value(vi * sign / wheel_radius_) ||
         !command_interfaces_[i + steering_offset].set_value(-vtheta)) {
