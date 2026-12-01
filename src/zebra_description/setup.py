@@ -3,7 +3,7 @@ from glob import glob
 
 from setuptools import setup
 
-package_name = "Zebra_description"
+package_name = "zebra_description"
 
 setup(
     name=package_name,

@@ -11,8 +11,8 @@ from launch_ros.actions import Node
 
 def generate_launch_description():
     # Resolve package's directory and file paths
-    pkg_dir = get_package_share_directory("Zebra_description")
-    xacro_file = os.path.join(pkg_dir, "urdf", "Zebra.xacro")
+    pkg_dir = get_package_share_directory("zebra_description")
+    xacro_file = os.path.join(pkg_dir, "urdf", "zebra.xacro")
     rviz_config_file = os.path.join(pkg_dir, "config", "display.rviz")
 
     # Launch argument to show or hide the GUI for the Joint State Publisher.

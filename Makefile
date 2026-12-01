@@ -14,7 +14,7 @@ all:
 
 # Launch all nodes.
 launch: all
-	ros2 launch Zebra_description gazebo.launch.py
+	ros2 launch zebra_description gazebo.launch.py
 
 # Export compile commands for clangd language server.
 export_compile_commands:

@@ -12,8 +12,8 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     # Resolve package's directory and file paths
-    pkg_dir = get_package_share_directory("Zebra_description")
-    xacro_file = os.path.join(pkg_dir, "urdf", "Zebra.xacro")
+    pkg_dir = get_package_share_directory("zebra_description")
+    xacro_file = os.path.join(pkg_dir, "urdf", "zebra.xacro")
     ros_gz_bridge_config = os.path.join(pkg_dir, "config", "ros_gz_bridge_gazebo.yaml")
 
     robot_state_publisher = Node(
@@ -50,7 +50,7 @@ def generate_launch_description():
                     "-topic",
                     "/robot_description",
                     "-name",
-                    "Zebra",
+                    "zebra",
                     "-allow_renaming",
                     "false",  # prevents "_1" duplicate
                     "-x",
