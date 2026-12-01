@@ -10,34 +10,32 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    share_dir = get_package_share_directory("Zebra_description")
+    # Resolve package's directory and file paths
+    pkg_dir = get_package_share_directory("Zebra_description")
+    xacro_file = os.path.join(pkg_dir, "urdf", "Zebra.xacro")
+    rviz_config_file = os.path.join(pkg_dir, "config", "display.rviz")
 
-    xacro_file = os.path.join(share_dir, "urdf", "Zebra.xacro")
-    robot_description_config = xacro.process_file(xacro_file)
-    robot_urdf = robot_description_config.toxml()
-
-    rviz_config_file = os.path.join(share_dir, "config", "display.rviz")
-
+    # Launch argument to show or hide the GUI for the Joint State Publisher.
+    # Selects between `joint_state_publisher_gui` and `joint_state_publisher`.
     gui_arg = DeclareLaunchArgument(name="gui", default_value="True")
-
-    show_gui = LaunchConfiguration("gui")
+    gui_value = LaunchConfiguration("gui")
 
     robot_state_publisher_node = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
         name="robot_state_publisher",
-        parameters=[{"robot_description": robot_urdf}],
+        parameters=[{"robot_description": xacro.process(xacro_file)}],
     )
 
     joint_state_publisher_node = Node(
-        condition=UnlessCondition(show_gui),
+        condition=UnlessCondition(gui_value),
         package="joint_state_publisher",
         executable="joint_state_publisher",
         name="joint_state_publisher",
     )
 
     joint_state_publisher_gui_node = Node(
-        condition=IfCondition(show_gui),
+        condition=IfCondition(gui_value),
         package="joint_state_publisher_gui",
         executable="joint_state_publisher_gui",
         name="joint_state_publisher_gui",
