@@ -47,24 +47,29 @@ def generate_launch_description():
                 package="ros_gz_sim",
                 executable="create",
                 arguments=[
-                    "-topic",
-                    "/robot_description",
-                    "-name",
-                    "zebra",
-                    "-allow_renaming",
-                    "false",  # prevents "_1" duplicate
-                    "-x",
-                    "0.0",
-                    "-y",
-                    "0.0",
-                    "-z",
-                    "0.32",
-                    "-Y",
-                    "0.0",
+                    *["-topic", "/robot_description"],
+                    *["-name", "zebra"],
+                    *["-allow_renaming", "false"],  # prevents "_1" duplicate
+                    *["-x", "0.0"],
+                    *["-y", "0.0"],
+                    *["-z", "0.32"],
+                    *["-Y", "0.0"],
                 ],
                 output="screen",
             )
         ],
+    )
+
+    joint_state_broadcaster_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["joint_state_broadcaster"],
+    )
+
+    swerve_controller_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["swerve_controller"],
     )
 
     return LaunchDescription(
@@ -73,5 +78,7 @@ def generate_launch_description():
             spawn_robot,
             ros_gz_bridge,
             robot_state_publisher,
+            joint_state_broadcaster_spawner,
+            swerve_controller_spawner,
         ]
     )

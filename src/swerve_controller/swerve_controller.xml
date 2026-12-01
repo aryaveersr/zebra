@@ -1,0 +1,9 @@
+<library path="swerve_controller">
+    <class
+        name="swerve_controller/SwerveController"
+        type="swerve_controller::SwerveController"
+        base_class_type="controller_interface::ControllerInterface"
+    >
+        <description>Swerve controller.</description>
+    </class>
+</library>

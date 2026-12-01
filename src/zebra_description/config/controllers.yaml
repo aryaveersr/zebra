@@ -1,0 +1,29 @@
+controller_manager:
+    ros__parameters:
+        update_rate: 30
+
+        swerve_controller:
+            type: swerve_controller/SwerveController
+
+        joint_state_broadcaster:
+            type: joint_state_broadcaster/JointStateBroadcaster
+
+swerve_controller:
+    ros__parameters:
+        # Front-left, front-right, rear-left, rear-right
+        wheel_joints:
+            [
+                "FL_wheel_joint",
+                "FR_wheel_joint",
+                "RL_wheel_joint",
+                "RR_wheel_joint",
+            ]
+
+        # Front-left, front-right, rear-left, rear-right
+        steering_joints:
+            [
+                "FL_steering_joint",
+                "FR_steering_joint",
+                "RL_steering_joint",
+                "RR_steering_joint",
+            ]

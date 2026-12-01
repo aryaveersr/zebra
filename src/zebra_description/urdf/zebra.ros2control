@@ -1,2 +1,48 @@
 <?xml version="1.0" ?>
-<robot name="zebra" xmlns:xacro="http://www.ros.org/wiki/xacro" />
+<robot name="zebra" xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <ros2_control name="GazeboSystem" type="system">
+        <hardware>
+            <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        </hardware>
+
+        <xacro:macro name="wheel_joint" params="joint_name">
+            <joint name="${joint_name}">
+                <command_interface name="velocity">
+                    <param name="min">-10</param>
+                    <param name="max">10</param>
+                </command_interface>
+                <state_interface name="position" />
+                <state_interface name="velocity" />
+            </joint>
+        </xacro:macro>
+
+        <xacro:macro name="steering_joint" params="joint_name">
+            <joint name="${joint_name}">
+                <command_interface name="position" />
+                <state_interface name="position" />
+                <state_interface name="velocity" />
+            </joint>
+        </xacro:macro>
+
+        <xacro:wheel_joint joint_name="FL_wheel_joint" />
+        <xacro:wheel_joint joint_name="RL_wheel_joint" />
+        <xacro:wheel_joint joint_name="FR_wheel_joint" />
+        <xacro:wheel_joint joint_name="RR_wheel_joint" />
+
+        <xacro:steering_joint joint_name="FL_steering_joint" />
+        <xacro:steering_joint joint_name="RL_steering_joint" />
+        <xacro:steering_joint joint_name="FR_steering_joint" />
+        <xacro:steering_joint joint_name="RR_steering_joint" />
+    </ros2_control>
+
+    <gazebo>
+        <plugin
+            name="gz_ros2_control::GazeboSimROS2ControlPlugin"
+            filename="libgz_ros2_control-system.so"
+        >
+            <parameters>
+                $(find zebra_description)/config/controllers.yaml
+            </parameters>
+        </plugin>
+    </gazebo>
+</robot>

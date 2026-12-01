@@ -19,6 +19,7 @@ launch: all
 # Export compile commands for clangd language server.
 export_compile_commands:
 	colcon build --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+	jq -s 'add' build/*/compile_commands.json > compile_commands.json
 
 # Remove build artifacts and caches.
 clean:
