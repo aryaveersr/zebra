@@ -1,0 +1,12 @@
+{
+    "file_types": {
+        "Git Config": ["cfg"],
+        "YAML": ["rviz", "clang-format"]
+    },
+    "languages": {
+        "XML": {
+            "format_on_save": "on",
+            "formatter": "language_server"
+        }
+    }
+}
