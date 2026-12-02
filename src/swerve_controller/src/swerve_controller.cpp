@@ -18,9 +18,10 @@ controller_interface::CallbackReturn SwerveController::on_init() {
   auto node = get_node();
 
   // Declare parameters required by the controller.
-  node->declare_parameter<double>("half_width", 0.0);
-  node->declare_parameter<double>("half_length", 0.0);
-  node->declare_parameter<double>("wheel_radius", 0.0);
+  node->declare_parameter<double>("half_width");
+  node->declare_parameter<double>("half_length");
+  node->declare_parameter<double>("wheel_radius");
+  node->declare_parameter<double>("steer_threshold", 0.1);
   node->declare_parameter<std::vector<std::string>>("wheel_joints",
                                                     std::vector<std::string>{});
   node->declare_parameter<std::vector<std::string>>("steering_joints",
@@ -48,6 +49,7 @@ SwerveController::on_configure(const rclcpp_lifecycle::State &previous_state) {
   node->get_parameter("wheel_joints", wheel_joints_);
   node->get_parameter("steering_joints", steering_joints_);
   node->get_parameter("wheel_radius", wheel_radius_);
+  node->get_parameter("steer_threshold", steer_threshold_);
   node->get_parameter("half_width", half_width);
   node->get_parameter("half_length", half_length);
 
@@ -182,7 +184,7 @@ SwerveController::update(const rclcpp::Time &time,
     }
 
     // If we haven't reached the target angle, set the flag to false.
-    if (std::abs(wrap_angle(theta - vtheta)) > 0.1) {
+    if (std::abs(wrap_angle(theta - vtheta)) > steer_threshold_) {
       is_steering_complete = false;
     }
 

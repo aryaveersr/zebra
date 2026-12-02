@@ -17,6 +17,7 @@ swerve_controller:
         half_width: 0.17
         half_length: 0.2375
         wheel_radius: 0.0625
+        steer_threshold: 0.1
 
         # Front-left, front-right, rear-left, rear-right
         wheel_joints:

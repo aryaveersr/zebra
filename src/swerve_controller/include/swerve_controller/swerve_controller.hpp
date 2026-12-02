@@ -41,7 +41,9 @@ private:
   std::vector<std::string> steering_joints_;
 
   std::vector<std::pair<double, double>> wheel_offsets_;
+
   double wheel_radius_;
+  double steer_threshold_;
 
   // Reading tele-op messages.
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr twist_sub_;
