@@ -1,12 +1,16 @@
 controller_manager:
     ros__parameters:
-        update_rate: 30
+        update_rate: 100
 
         swerve_controller:
             type: swerve_controller/SwerveController
 
         joint_state_broadcaster:
             type: joint_state_broadcaster/JointStateBroadcaster
+
+gz_ros_control:
+    ros__parameters:
+        position_proportional_gain: 0.3
 
 swerve_controller:
     ros__parameters:
