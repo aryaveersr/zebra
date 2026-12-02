@@ -3,9 +3,9 @@ import os
 import xacro
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, TimerAction
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
@@ -16,12 +16,20 @@ def generate_launch_description():
     xacro_file = os.path.join(pkg_dir, "urdf", "zebra.xacro")
     ros_gz_bridge_config = os.path.join(pkg_dir, "config", "ros_gz_bridge_gazebo.yaml")
 
+    # Arguments.
+    use_sim_time = LaunchConfiguration("use_sim_time", default="true")
+
     robot_state_publisher = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
         name="robot_state_publisher",
         output="screen",
-        parameters=[{"robot_description": xacro.process(xacro_file)}],
+        parameters=[
+            {
+                "robot_description": xacro.process(xacro_file),
+                "use_sim_time": use_sim_time,
+            }
+        ],
     )
 
     gazebo = IncludeLaunchDescription(
@@ -40,23 +48,15 @@ def generate_launch_description():
         output="screen",
     )
 
-    spawn_robot = TimerAction(
-        period=5.0,
-        actions=[
-            Node(
-                package="ros_gz_sim",
-                executable="create",
-                arguments=[
-                    *["-topic", "/robot_description"],
-                    *["-name", "zebra"],
-                    *["-allow_renaming", "false"],  # prevents "_1" duplicate
-                    *["-x", "0.0"],
-                    *["-y", "0.0"],
-                    *["-z", "0.32"],
-                    *["-Y", "0.0"],
-                ],
-                output="screen",
-            )
+    robot = Node(
+        package="ros_gz_sim",
+        executable="create",
+        output="screen",
+        arguments=[
+            *["-topic", "/robot_description"],
+            *["-name", "zebra"],
+            *["-allow_renaming", "false"],  # prevents "_1" duplicate
+            *["-x", "0.0", "-y", "0.0", "-z", "0.32", "-Y", "0.0"],
         ],
     )
 
@@ -64,18 +64,21 @@ def generate_launch_description():
         package="controller_manager",
         executable="spawner",
         arguments=["joint_state_broadcaster"],
+        output="screen",
     )
 
     swerve_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
         arguments=["swerve_controller"],
+        output="screen",
     )
 
     return LaunchDescription(
         [
+            DeclareLaunchArgument("use_sim_time", default_value="true"),
             gazebo,
-            spawn_robot,
+            robot,
             ros_gz_bridge,
             robot_state_publisher,
             joint_state_broadcaster_spawner,

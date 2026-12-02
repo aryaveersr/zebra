@@ -16,6 +16,10 @@ all:
 launch: all
 	ros2 launch zebra_description gazebo.launch.py
 
+# Rviz2
+rviz:
+	ros2 launch zebra_description display.launch.py
+
 # Run keyboard teleop.
 teleop:
 	ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p use_sim_time:=true
