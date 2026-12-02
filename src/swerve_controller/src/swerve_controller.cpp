@@ -104,7 +104,7 @@ SwerveController::on_deactivate(const rclcpp_lifecycle::State &previous_state) {
 
 constexpr double PI = 3.14159265358979323846;
 
-double wrap_to_pi(double angle) { return std::fmod(angle + PI, 2.0 * PI) - PI; }
+double wrap_to_pi(double angle) { return std::remainder(angle, 2.0 * PI); }
 
 controller_interface::return_type
 SwerveController::update(const rclcpp::Time &time,
@@ -149,15 +149,21 @@ SwerveController::update(const rclcpp::Time &time,
     const double vix = v.x - Iy * w;
     const double viy = v.y + Ix * w;
 
-    const double vi = std::sqrt(vix * vix + viy * viy);
-    const double vtheta = -std::atan2(viy, vix);
+    double vi = std::sqrt(vix * vix + viy * viy);
+    double vtheta = -std::atan2(viy, vix);
 
-    speed_steer_values.emplace_back(vi, vtheta);
+    const double theta = state_interfaces_[i].get_optional().value_or(0.0);
 
-    const double theta = state_interfaces_[i].get_value();
+    if (vi > 1e-4 && std::abs(wrap_to_pi(vtheta - theta)) > PI / 2.0) {
+      vtheta = wrap_to_pi(vtheta + PI);
+      vi = -vi;
+    }
+
     if (std::abs(wrap_to_pi(theta - vtheta)) > 0.1) {
       is_steering_complete = false;
     }
+
+    speed_steer_values.emplace_back(vi, vtheta);
   }
 
   for (std::size_t i = 0; i < wheel_joints_.size(); ++i) {
@@ -181,7 +187,7 @@ SwerveController::update(const rclcpp::Time &time,
     const double speed = speed_steer_values[i].first;
     const double sign = (i % 2 == 0) ? 1.0 : -1.0;
 
-    if (speed < 1e-4) {
+    if (std::abs(speed) < 1e-4) {
       if (!command_interfaces_[i].set_value(0.0)) {
         return controller_interface::return_type::ERROR;
       }
