@@ -2,6 +2,8 @@
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
 #include <controller_interface/controller_interface_base.hpp>
 #include <pluginlib/class_list_macros.hpp>
+#include <utility>
+#include <vector>
 
 namespace swerve_controller {
 
@@ -43,10 +45,10 @@ SwerveController::on_configure(const rclcpp_lifecycle::State &previous_state) {
   node->get_parameter("half_length", half_length);
 
   wheel_offsets_.clear();
-  wheel_offsets_.push_back(std::make_pair(half_length, half_width));
-  wheel_offsets_.push_back(std::make_pair(half_length, -half_width));
-  wheel_offsets_.push_back(std::make_pair(-half_length, half_width));
-  wheel_offsets_.push_back(std::make_pair(-half_length, -half_width));
+  wheel_offsets_.emplace_back(half_length, half_width);
+  wheel_offsets_.emplace_back(half_length, -half_width);
+  wheel_offsets_.emplace_back(-half_length, half_width);
+  wheel_offsets_.emplace_back(-half_length, -half_width);
 
   return controller_interface::CallbackReturn::SUCCESS;
 }
@@ -73,9 +75,18 @@ SwerveController::command_interface_configuration() const {
 
 controller_interface::InterfaceConfiguration
 SwerveController::state_interface_configuration() const {
-  // The controller requires no state interfaces, so we request none.
+  // Request state interfaces (to read state from).
+  // We need the state interfaces for the steering joints.
+  std::vector<std::string> state_interfaces;
+
+  for (const auto &joint : steering_joints_) {
+    state_interfaces.push_back(joint + "/" +
+                               hardware_interface::HW_IF_POSITION);
+  }
+
   return controller_interface::InterfaceConfiguration{
-      controller_interface::interface_configuration_type::NONE,
+      controller_interface::interface_configuration_type::INDIVIDUAL,
+      state_interfaces,
   };
 }
 
@@ -107,6 +118,12 @@ SwerveController::update(const rclcpp::Time &time,
     return controller_interface::return_type::ERROR;
   }
 
+  // If we didn't receive the state interfaces we requested, return an error.
+  if (state_interfaces_.size() != steering_joints_.size()) {
+    return controller_interface::return_type::ERROR;
+  }
+
+  // If we haven't received a command, set all wheel joints to 0 and return.
   if (!twist_msg_) {
     for (std::size_t i = 0; i < wheel_joints_.size(); ++i) {
       if (!command_interfaces_[i].set_value(0.0)) {
@@ -122,6 +139,9 @@ SwerveController::update(const rclcpp::Time &time,
   auto v = twist_msg_->linear;
   auto w = twist_msg_->angular.z;
 
+  bool is_steering_complete = true;
+  std::vector<std::pair<double, double>> speed_steer_values{};
+
   for (std::size_t i = 0; i < wheel_joints_.size(); ++i) {
     const double Ix = wheel_offsets_[i].first;
     const double Iy = wheel_offsets_[i].second;
@@ -130,11 +150,38 @@ SwerveController::update(const rclcpp::Time &time,
     const double viy = v.y + Ix * w;
 
     const double vi = std::sqrt(vix * vix + viy * viy);
-    const double vtheta = std::atan2(viy, vix);
+    const double vtheta = -std::atan2(viy, vix);
 
+    speed_steer_values.emplace_back(vi, vtheta);
+
+    const double theta = state_interfaces_[i].get_value();
+    if (std::abs(wrap_to_pi(theta - vtheta)) > 0.1) {
+      is_steering_complete = false;
+    }
+  }
+
+  for (std::size_t i = 0; i < wheel_joints_.size(); ++i) {
+    if (!command_interfaces_[i + steering_offset].set_value(
+            speed_steer_values[i].second)) {
+      return controller_interface::return_type::ERROR;
+    }
+  }
+
+  if (!is_steering_complete) {
+    for (std::size_t i = 0; i < wheel_joints_.size(); ++i) {
+      if (!command_interfaces_[i].set_value(0.0)) {
+        return controller_interface::return_type::ERROR;
+      }
+    }
+
+    return controller_interface::return_type::OK;
+  }
+
+  for (std::size_t i = 0; i < wheel_joints_.size(); ++i) {
+    const double speed = speed_steer_values[i].first;
     const double sign = (i % 2 == 0) ? 1.0 : -1.0;
 
-    if (vi < 1e-4) {
+    if (speed < 1e-4) {
       if (!command_interfaces_[i].set_value(0.0)) {
         return controller_interface::return_type::ERROR;
       }
@@ -142,8 +189,7 @@ SwerveController::update(const rclcpp::Time &time,
       continue;
     }
 
-    if (!command_interfaces_[i].set_value(vi * sign / wheel_radius_) ||
-        !command_interfaces_[i + steering_offset].set_value(-vtheta)) {
+    if (!command_interfaces_[i].set_value(speed * sign / wheel_radius_)) {
       return controller_interface::return_type::ERROR;
     }
   }
