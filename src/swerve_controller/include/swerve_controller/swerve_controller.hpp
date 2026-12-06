@@ -69,6 +69,10 @@ private:
   std::shared_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
   geometry_msgs::msg::TransformStamped::SharedPtr tf_msg_ =
       std::make_shared<geometry_msgs::msg::TransformStamped>();
+
+  controller_interface::return_type update_motors();
+  controller_interface::return_type
+  update_odometry(const rclcpp::Time &time, const rclcpp::Duration &period);
 };
 
 } // namespace swerve_controller

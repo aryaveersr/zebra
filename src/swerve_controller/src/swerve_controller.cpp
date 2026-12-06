@@ -152,16 +152,26 @@ SwerveController::update(const rclcpp::Time &time,
     return controller_interface::return_type::ERROR;
   }
 
-  // If we haven't received a command, set all wheel joints to 0 and return.
-  if (!twist_msg_) {
+  if (twist_msg_) {
+    // Update the motors if we have received a command.
+    auto result = update_motors();
+    if (result != controller_interface::return_type::OK) {
+      return result;
+    }
+  } else {
+    // If we haven't received a command, set all wheel joints to 0 and return.
     for (std::size_t i = 0; i < 4; ++i) {
       if (!command_interfaces_[i].set_value(0.0)) {
         return controller_interface::return_type::ERROR;
       }
     }
-
-    return controller_interface::return_type::OK;
   }
+
+  return update_odometry(time, period);
+}
+
+controller_interface::return_type SwerveController::update_motors() {
+  // Calculate and update motor outputs for the wheel and steering joints.
 
   // Read the linear and angular velocity from the twist message.
   auto v = twist_msg_->linear;
@@ -237,14 +247,22 @@ SwerveController::update(const rclcpp::Time &time,
     }
   }
 
-  // Odometry calculation.
+  return controller_interface::return_type::OK;
+}
+
+controller_interface::return_type
+SwerveController::update_odometry(const rclcpp::Time &time,
+                                  const rclcpp::Duration &period) {
+  // Calculate odometry and update the odometry topics.
+
+  // Get new wheel positions from the state interfaces.
   std::array<double, 4> new_wheel_pos;
 
   double d_theta_numerator = 0.0;
   double d_theta_denominator = 0.0;
 
-  double d_omega_numerator = 0.0;
-  double d_omega_denominator = 0.0;
+  double omega_numerator = 0.0;
+  double omega_denominator = 0.0;
 
   double dx = 0.0;
   double dy = 0.0;
@@ -272,6 +290,7 @@ SwerveController::update(const rclcpp::Time &time,
     d_theta_denominator += Ix * Ix + Iy * Iy;
 
     if (period.seconds() == 0.0) {
+      omega_denominator = 1.0;
       continue;
     }
 
@@ -281,8 +300,8 @@ SwerveController::update(const rclcpp::Time &time,
     vx += vix / 4.0;
     vy += viy / 4.0;
 
-    d_omega_numerator += viy * Ix - vix * Iy;
-    d_omega_denominator += Ix * Ix + Iy * Iy;
+    omega_numerator += viy * Ix - vix * Iy;
+    omega_denominator += Ix * Ix + Iy * Iy;
   }
 
   x_ += dx * std::cos(theta_) - dy * std::sin(theta_);
@@ -301,7 +320,7 @@ SwerveController::update(const rclcpp::Time &time,
   odom_msg_->pose.pose.orientation.w = orientation.w();
   odom_msg_->twist.twist.linear.x = vx;
   odom_msg_->twist.twist.linear.y = vy;
-  odom_msg_->twist.twist.angular.z = d_omega_numerator / d_omega_denominator;
+  odom_msg_->twist.twist.angular.z = omega_numerator / omega_denominator;
   odom_pub_->publish(*odom_msg_);
 
   tf_msg_->header.stamp = time;
