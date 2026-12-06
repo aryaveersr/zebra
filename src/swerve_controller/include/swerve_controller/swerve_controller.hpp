@@ -62,13 +62,11 @@ private:
 
   // Publishing /odom.
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odom_pub_;
-  nav_msgs::msg::Odometry::SharedPtr odom_msg_ =
-      std::make_shared<nav_msgs::msg::Odometry>();
+  nav_msgs::msg::Odometry::SharedPtr odom_msg_;
 
   // Publishing /tf.
   std::shared_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
-  geometry_msgs::msg::TransformStamped::SharedPtr tf_msg_ =
-      std::make_shared<geometry_msgs::msg::TransformStamped>();
+  geometry_msgs::msg::TransformStamped::SharedPtr tf_msg_;
 
   controller_interface::return_type update_motors();
   controller_interface::return_type

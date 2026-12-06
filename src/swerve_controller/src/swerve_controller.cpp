@@ -14,7 +14,10 @@ double wrap_angle(double angle) { return std::remainder(angle, 2.0 * PI); }
 
 namespace swerve_controller {
 
-SwerveController::SwerveController() : ControllerInterface() {}
+SwerveController::SwerveController() : ControllerInterface() {
+  odom_msg_ = std::make_shared<nav_msgs::msg::Odometry>();
+  tf_msg_ = std::make_shared<geometry_msgs::msg::TransformStamped>();
+}
 
 controller_interface::CallbackReturn SwerveController::on_init() {
   auto node = get_node();
