@@ -307,9 +307,13 @@ SwerveController::update_odometry(const rclcpp::Time &time,
     omega_denominator += Ix * Ix + Iy * Iy;
   }
 
-  x_ += dx * std::cos(theta_) - dy * std::sin(theta_);
-  y_ += dx * std::sin(theta_) + dy * std::cos(theta_);
-  theta_ += d_theta_numerator / d_theta_denominator;
+  auto omega = omega_numerator / omega_denominator;
+  auto d_theta = d_theta_numerator / d_theta_denominator;
+  auto theta_mid = theta_ + d_theta / 2.0;
+
+  x_ += dx * std::cos(theta_mid) - dy * std::sin(theta_mid);
+  y_ += dx * std::sin(theta_mid) + dy * std::cos(theta_mid);
+  theta_ += d_theta;
 
   tf2::Quaternion orientation;
   orientation.setRPY(0.0, 0.0, theta_);
@@ -323,7 +327,7 @@ SwerveController::update_odometry(const rclcpp::Time &time,
   odom_msg_->pose.pose.orientation.w = orientation.w();
   odom_msg_->twist.twist.linear.x = vx;
   odom_msg_->twist.twist.linear.y = vy;
-  odom_msg_->twist.twist.angular.z = omega_numerator / omega_denominator;
+  odom_msg_->twist.twist.angular.z = omega;
   odom_pub_->publish(*odom_msg_);
 
   tf_msg_->header.stamp = time;
