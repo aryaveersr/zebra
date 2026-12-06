@@ -27,6 +27,8 @@ controller_interface::CallbackReturn SwerveController::on_init() {
   node->declare_parameter<double>("half_length");
   node->declare_parameter<double>("wheel_radius");
   node->declare_parameter<double>("steer_threshold", 0.1);
+  node->declare_parameter<std::string>("odom_frame_id", "odom");
+  node->declare_parameter<std::string>("base_frame_id", "base_link");
   node->declare_parameter<std::vector<std::string>>("wheel_joints",
                                                     std::vector<std::string>{});
   node->declare_parameter<std::vector<std::string>>("steering_joints",
@@ -58,6 +60,8 @@ SwerveController::on_configure(const rclcpp_lifecycle::State &previous_state) {
   node->get_parameter("steering_joints", steering_joints_);
   node->get_parameter("wheel_radius", wheel_radius_);
   node->get_parameter("steer_threshold", steer_threshold_);
+  node->get_parameter("odom_frame_id", odom_frame_id_);
+  node->get_parameter("base_frame_id", base_frame_id_);
   node->get_parameter("half_width", half_width);
   node->get_parameter("half_length", half_length);
 
@@ -331,8 +335,8 @@ SwerveController::update_odometry(const rclcpp::Time &time,
   odom_pub_->publish(*odom_msg_);
 
   tf_msg_->header.stamp = time;
-  tf_msg_->header.frame_id = "odom";
-  tf_msg_->child_frame_id = "base_link";
+  tf_msg_->header.frame_id = odom_frame_id_;
+  tf_msg_->child_frame_id = base_frame_id_;
   tf_msg_->transform.translation.x = x_;
   tf_msg_->transform.translation.y = y_;
   tf_msg_->transform.translation.z = 0.0;

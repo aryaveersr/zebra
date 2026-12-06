@@ -38,15 +38,18 @@ public:
   update(const rclcpp::Time &time, const rclcpp::Duration &period) override;
 
 private:
+  double wheel_radius_;
+  double steer_threshold_;
+
+  std::string odom_frame_id_;
+  std::string base_frame_id_;
+
   // Joint names.
   std::vector<std::string> wheel_joints_;
   std::vector<std::string> steering_joints_;
 
   // Position of each wheel relative to the robot center.
   std::vector<std::pair<double, double>> wheel_offsets_;
-
-  double wheel_radius_;
-  double steer_threshold_;
 
   // Last known wheel positions.
   std::array<double, 4> wheel_pos_ = {0.0, 0.0, 0.0, 0.0};
