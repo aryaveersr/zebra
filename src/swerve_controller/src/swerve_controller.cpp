@@ -1,7 +1,9 @@
 #include "swerve_controller/swerve_controller.hpp"
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
+#include <array>
 #include <controller_interface/controller_interface_base.hpp>
 #include <pluginlib/class_list_macros.hpp>
+#include <tf2/LinearMath/Quaternion.hpp>
 #include <utility>
 #include <vector>
 
@@ -32,6 +34,9 @@ controller_interface::CallbackReturn SwerveController::on_init() {
       "/cmd_vel", 10, [this](const geometry_msgs::msg::Twist::SharedPtr msg) {
         this->twist_msg_ = msg;
       });
+
+  odom_pub_ = node->create_publisher<nav_msgs::msg::Odometry>("/odom", 10);
+  tf_broadcaster_ = std::make_shared<tf2_ros::TransformBroadcaster>(node);
 
   RCLCPP_INFO(node->get_logger(), "SwerveController initialized");
 
@@ -100,8 +105,13 @@ SwerveController::command_interface_configuration() const {
 controller_interface::InterfaceConfiguration
 SwerveController::state_interface_configuration() const {
   // Request state interfaces (to read state from).
-  // We need the state interfaces for the steering joints.
+  // Extract the list of interface names from the joint names provided.
   std::vector<std::string> state_interfaces;
+
+  for (const auto &joint : wheel_joints_) {
+    state_interfaces.push_back(joint + "/" +
+                               hardware_interface::HW_IF_POSITION);
+  }
 
   for (const auto &joint : steering_joints_) {
     state_interfaces.push_back(joint + "/" +
@@ -138,7 +148,7 @@ SwerveController::update(const rclcpp::Time &time,
   }
 
   // If we didn't receive the state interfaces we requested, return an error.
-  if (state_interfaces_.size() != 4) {
+  if (state_interfaces_.size() != 8) {
     return controller_interface::return_type::ERROR;
   }
 
@@ -174,7 +184,7 @@ SwerveController::update(const rclcpp::Time &time,
     double vtheta = -std::atan2(viy, vix);
 
     // Read the current steering angle from the state interface.
-    const double theta = state_interfaces_[i].get_optional().value_or(0.0);
+    const double theta = state_interfaces_[4 + i].get_optional().value_or(0.0);
 
     // If the difference to the target angle is greater than 90deg, reverse the
     // direction and wheel speed to reach it faster.
@@ -226,6 +236,87 @@ SwerveController::update(const rclcpp::Time &time,
       return controller_interface::return_type::ERROR;
     }
   }
+
+  // Odometry calculation.
+  std::array<double, 4> new_wheel_pos;
+
+  double d_theta_numerator = 0.0;
+  double d_theta_denominator = 0.0;
+
+  double d_omega_numerator = 0.0;
+  double d_omega_denominator = 0.0;
+
+  double dx = 0.0;
+  double dy = 0.0;
+
+  double vx = 0.0;
+  double vy = 0.0;
+
+  for (std::size_t i = 0; i < 4; ++i) {
+    new_wheel_pos[i] = ((i % 2 == 0) ? 1.0 : -1.0) *
+                       state_interfaces_[i].get_optional().value_or(0.0);
+
+    const double angle = -state_interfaces_[i + 4].get_optional().value_or(0.0);
+    const double delta = (new_wheel_pos[i] - wheel_pos_[i]) * wheel_radius_;
+
+    const double dxi = delta * std::cos(angle);
+    const double dyi = delta * std::sin(angle);
+
+    const double Ix = wheel_offsets_[i].first;
+    const double Iy = wheel_offsets_[i].second;
+
+    dx += dxi / 4.0;
+    dy += dyi / 4.0;
+
+    d_theta_numerator += dyi * Ix - dxi * Iy;
+    d_theta_denominator += Ix * Ix + Iy * Iy;
+
+    if (period.seconds() == 0.0) {
+      continue;
+    }
+
+    const double vix = dxi / period.seconds();
+    const double viy = dyi / period.seconds();
+
+    vx += vix / 4.0;
+    vy += viy / 4.0;
+
+    d_omega_numerator += viy * Ix - vix * Iy;
+    d_omega_denominator += Ix * Ix + Iy * Iy;
+  }
+
+  x_ += dx * std::cos(theta_) - dy * std::sin(theta_);
+  y_ += dx * std::sin(theta_) + dy * std::cos(theta_);
+  theta_ += d_theta_numerator / d_theta_denominator;
+
+  tf2::Quaternion orientation;
+  orientation.setRPY(0.0, 0.0, theta_);
+
+  odom_msg_->header.stamp = time;
+  odom_msg_->pose.pose.position.x = x_;
+  odom_msg_->pose.pose.position.y = y_;
+  odom_msg_->pose.pose.orientation.x = orientation.x();
+  odom_msg_->pose.pose.orientation.y = orientation.y();
+  odom_msg_->pose.pose.orientation.z = orientation.z();
+  odom_msg_->pose.pose.orientation.w = orientation.w();
+  odom_msg_->twist.twist.linear.x = vx;
+  odom_msg_->twist.twist.linear.y = vy;
+  odom_msg_->twist.twist.angular.z = d_omega_numerator / d_omega_denominator;
+  odom_pub_->publish(*odom_msg_);
+
+  tf_msg_->header.stamp = time;
+  tf_msg_->header.frame_id = "odom";
+  tf_msg_->child_frame_id = "base_link";
+  tf_msg_->transform.translation.x = x_;
+  tf_msg_->transform.translation.y = y_;
+  tf_msg_->transform.translation.z = 0.0;
+  tf_msg_->transform.rotation.x = orientation.x();
+  tf_msg_->transform.rotation.y = orientation.y();
+  tf_msg_->transform.rotation.z = orientation.z();
+  tf_msg_->transform.rotation.w = orientation.w();
+  tf_broadcaster_->sendTransform(*tf_msg_);
+
+  wheel_pos_ = new_wheel_pos;
 
   return controller_interface::return_type::OK;
 }

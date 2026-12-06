@@ -3,9 +3,11 @@
 
 #include "controller_interface/controller_interface.hpp"
 #include "geometry_msgs/msg/twist.hpp"
+#include "nav_msgs/msg/odometry.hpp"
 #include <controller_interface/controller_interface_base.hpp>
 #include <string>
 #include <tf2_ros/buffer.h>
+#include <tf2_ros/transform_broadcaster.h>
 #include <tf2_ros/transform_listener.h>
 #include <vector>
 
@@ -36,18 +38,37 @@ public:
   update(const rclcpp::Time &time, const rclcpp::Duration &period) override;
 
 private:
-  // Joint names (parameters).
+  // Joint names.
   std::vector<std::string> wheel_joints_;
   std::vector<std::string> steering_joints_;
 
+  // Position of each wheel relative to the robot center.
   std::vector<std::pair<double, double>> wheel_offsets_;
 
   double wheel_radius_;
   double steer_threshold_;
 
-  // Reading tele-op messages.
+  // Last known wheel positions.
+  std::array<double, 4> wheel_pos_ = {0.0, 0.0, 0.0, 0.0};
+
+  // Receiving twist messages.
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr twist_sub_;
   geometry_msgs::msg::Twist::SharedPtr twist_msg_;
+
+  // Odometry state.
+  double x_ = 0.0;
+  double y_ = 0.0;
+  double theta_ = 0.0;
+
+  // Publishing /odom.
+  rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odom_pub_;
+  nav_msgs::msg::Odometry::SharedPtr odom_msg_ =
+      std::make_shared<nav_msgs::msg::Odometry>();
+
+  // Publishing /tf.
+  std::shared_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
+  geometry_msgs::msg::TransformStamped::SharedPtr tf_msg_ =
+      std::make_shared<geometry_msgs::msg::TransformStamped>();
 };
 
 } // namespace swerve_controller
