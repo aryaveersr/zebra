@@ -323,6 +323,8 @@ SwerveController::update_odometry(const rclcpp::Time &time,
   orientation.setRPY(0.0, 0.0, theta_);
 
   odom_msg_->header.stamp = time;
+  odom_msg_->header.frame_id = odom_frame_id_;
+  odom_msg_->child_frame_id = base_frame_id_;
   odom_msg_->pose.pose.position.x = x_;
   odom_msg_->pose.pose.position.y = y_;
   odom_msg_->pose.pose.orientation.x = orientation.x();
