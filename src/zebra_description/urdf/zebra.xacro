@@ -24,7 +24,7 @@
             <origin xyz="0 0 0" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/base_link.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/base_link.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -34,7 +34,7 @@
             <origin xyz="0 0 0" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/base_link.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/base_link.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -61,7 +61,7 @@
             <origin xyz="-0.0 -0.19 -0.23" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/left_arm_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/left_arm_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -71,7 +71,7 @@
             <origin xyz="-0.0 -0.19 -0.23" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/left_arm_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/left_arm_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -98,7 +98,7 @@
             <origin xyz="-0.0 0.19 -0.23" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/right_arm_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/right_arm_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -108,7 +108,7 @@
             <origin xyz="-0.0 0.19 -0.23" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/right_arm_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/right_arm_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -135,7 +135,7 @@
             <origin xyz="-0.2375 -0.21 -0.171" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/FL_mount_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/FL_mount_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -145,7 +145,7 @@
             <origin xyz="-0.2375 -0.21 -0.171" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/FL_mount_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/FL_mount_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -172,7 +172,7 @@
             <origin xyz="-0.2375 0.21 -0.171" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/FR_mount_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/FR_mount_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -182,7 +182,7 @@
             <origin xyz="-0.2375 0.21 -0.171" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/FR_mount_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/FR_mount_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -209,7 +209,7 @@
             <origin xyz="0.2375 -0.21 -0.171" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/RL_mount_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/RL_mount_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -219,7 +219,7 @@
             <origin xyz="0.2375 -0.21 -0.171" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/RL_mount_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/RL_mount_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -246,7 +246,7 @@
             <origin xyz="0.2375 0.21 -0.171" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/RR_mount_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/RR_mount_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -256,7 +256,7 @@
             <origin xyz="0.2375 0.21 -0.171" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/RR_mount_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/RR_mount_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -283,7 +283,7 @@
             <origin xyz="-0.2375 -0.17 -0.0625" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/wheel_FL_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/wheel_FL_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -293,7 +293,7 @@
             <origin xyz="-0.2375 -0.17 -0.0625" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/wheel_FL_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/wheel_FL_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -320,7 +320,7 @@
             <origin xyz="-0.2375 0.17 -0.0625" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/wheel_FR_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/wheel_FR_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -330,7 +330,7 @@
             <origin xyz="-0.2375 0.17 -0.0625" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/wheel_FR_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/wheel_FR_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -357,7 +357,7 @@
             <origin xyz="0.2375 -0.17 -0.0625" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/wheel_RL_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/wheel_RL_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -367,7 +367,7 @@
             <origin xyz="0.2375 -0.17 -0.0625" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/wheel_RL_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/wheel_RL_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -394,7 +394,7 @@
             <origin xyz="0.2375 0.17 -0.0625" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/wheel_RR_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/wheel_RR_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -404,7 +404,7 @@
             <origin xyz="0.2375 0.17 -0.0625" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/wheel_RR_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/wheel_RR_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -431,7 +431,7 @@
             <origin xyz="-0.07 -0.0 -0.31" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/lidar_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/lidar_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>
@@ -441,7 +441,7 @@
             <origin xyz="-0.07 -0.0 -0.31" rpy="0 0 0" />
             <geometry>
                 <mesh
-                    filename="file://$(find zebra_description)/meshes/lidar_1.stl"
+                    filename="file://$(find zebra_description)/urdf/meshes/lidar_1.stl"
                     scale="0.001 0.001 0.001"
                 />
             </geometry>

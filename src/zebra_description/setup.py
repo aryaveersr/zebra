@@ -1,9 +1,11 @@
-import os
 from glob import glob
+from os import path
 
 from setuptools import setup
 
 package_name = "zebra_description"
+dir = path.join("share", package_name)
+
 
 setup(
     name=package_name,
@@ -11,12 +13,13 @@ setup(
     packages=[package_name],
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
-        ("share/" + package_name, ["package.xml"]),
-        (os.path.join("share", package_name, "launch"), glob("launch/*.launch.py")),
-        (os.path.join("share", package_name, "urdf"), glob("urdf/*")),
-        (os.path.join("share", package_name, "meshes"), glob("meshes/*")),
-        (os.path.join("share", package_name, "config"), glob("config/*")),
-        (os.path.join("share", package_name, "worlds"), glob("worlds/*")),
+        (dir, ["package.xml"]),
+        (path.join(dir, "rviz"), glob("rviz/*.rviz")),
+        (path.join(dir, "urdf"), [f for f in glob("urdf/*") if path.isfile(f)]),
+        (path.join(dir, "urdf/meshes"), glob("urdf/meshes/*")),
+        (path.join(dir, "launch"), glob("launch/*.launch.py")),
+        (path.join(dir, "config"), glob("config/*")),
+        (path.join(dir, "worlds"), glob("worlds/*")),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
