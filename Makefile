@@ -8,29 +8,31 @@ ARTIFACTS := \
 
 ## Recipes
 
-# Build all packages in the workspace.
-all:
+all: # Build all packages in the workspace.
 	colcon build --symlink-install
 
-# Launch all nodes.
-launch: all
-	ros2 launch zebra_description gazebo.launch.py
+clean: # Remove build artifacts and caches.
+	rm -rf $(ARTIFACTS)
 
-# Rviz2
-rviz:
-	ros2 launch zebra_description display.launch.py
+install: # Install all required dependencies.
+	rosdep install --from-paths src --ignore-src -r -y
+	npm install
 
-# Run keyboard teleop.
-teleop:
-	ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p use_sim_time:=true
-
-# Export compile commands for clangd language server.
-export_compile_commands:
+export_compile_commands: # Export compile commands for clangd language server.
 	colcon build --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 	jq -s 'add' build/*/compile_commands.json > compile_commands.json
 
-# Remove build artifacts and caches.
-clean:
-	rm -rf $(ARTIFACTS)
 
-.PHONY: all export_compile_commands launch teleop clean
+## Convenience shortcuts
+
+gazebo: all
+	. install/setup.sh && ros2 launch zebra_description gazebo.launch.py
+
+display:
+	. install/setup.sh && ros2 launch zebra_description display.launch.py
+
+teleop:
+	ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p use_sim_time:=true
+
+
+.PHONY: all clean export_compile_commands gazebo display teleop

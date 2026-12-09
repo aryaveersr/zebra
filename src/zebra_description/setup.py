@@ -23,12 +23,10 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="author",
-    maintainer_email="todo@todo.com",
+    maintainer="aryaveersr",
+    maintainer_email="me.aryaveer@gmail.com",
     description="The " + package_name + " package",
-    license="TODO: License declaration",
+    license="MIT",
     tests_require=["pytest"],
-    entry_points={
-        "console_scripts": [],
-    },
+    entry_points={"console_scripts": []},
 )
