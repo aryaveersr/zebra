@@ -448,6 +448,21 @@
         </collision>
     </link>
 
+    <link name="imu_link">
+        <inertial>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <mass value="0.01" />
+            <inertia
+                ixx="1e-6"
+                iyy="1e-6"
+                izz="1e-6"
+                ixy="0.0"
+                iyz="0.0"
+                ixz="0.0"
+            />
+        </inertial>
+    </link>
+
     <joint name="left_arm_joint" type="fixed">
         <origin xyz="0.0 0.19 0.23" rpy="0 0 0" />
         <parent link="base_link" />
@@ -520,5 +535,11 @@
         <origin xyz="0.07 0.0 0.31" rpy="0 0 0" />
         <parent link="base_link" />
         <child link="lidar_1" />
+    </joint>
+
+    <joint name="imu_joint" type="fixed">
+        <origin xyz="0.0 0.0 0.23" rpy="0 0 0" />
+        <parent link="base_link" />
+        <child link="imu_link" />
     </joint>
 </robot>

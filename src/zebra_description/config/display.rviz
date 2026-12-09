@@ -9,6 +9,9 @@ Panels:
         - /RobotModel1
         - /TF1
         - /Odometry1
+        - /Imu1
+        - /Imu1/Box properties1
+        - /Imu1/Axes properties1
       Splitter Ratio: 0.5
     Tree Height: 1413
   - Class: rviz_common/Selection
@@ -88,6 +91,10 @@ Visualization Manager:
           Show Axes: false
           Show Trail: false
           Value: true
+        imu_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
         left_arm_1:
           Alpha: 1
           Show Axes: false
@@ -148,6 +155,8 @@ Visualization Manager:
           Value: true
         base_link:
           Value: true
+        imu_link:
+          Value: true
         left_arm_1:
           Value: true
         lidar_1:
@@ -172,6 +181,8 @@ Visualization Manager:
       Tree:
         odom:
           base_link:
+            imu_link:
+              {}
             left_arm_1:
               FL_mount_1:
                 wheel_FL_1:
@@ -229,6 +240,34 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /odom
       Value: true
+    - Acceleration properties:
+        Acc. vector alpha: 1
+        Acc. vector color: 255; 0; 0
+        Acc. vector scale: 1
+        Derotate acceleration: true
+        Enable acceleration: false
+      Axes properties:
+        Axes scale: 0.5
+        Enable axes: true
+      Box properties:
+        Box alpha: 1
+        Box color: 255; 0; 0
+        Enable box: false
+        x_scale: 1
+        y_scale: 1
+        z_scale: 1
+      Class: rviz_imu_plugin/Imu
+      Enabled: true
+      Name: Imu
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /imu
+      Value: true
+      fixed_frame_orientation: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
@@ -275,7 +314,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 19.61684226989746
+      Distance: 6.141748428344727
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -290,10 +329,10 @@ Visualization Manager:
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.6097970008850098
+      Pitch: 0.9597963094711304
       Target Frame: <Fixed Frame>
       Value: Orbit (rviz)
-      Yaw: 0.5103846192359924
+      Yaw: 1.5703952312469482
     Saved: ~
 Window Geometry:
   Displays:

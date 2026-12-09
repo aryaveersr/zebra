@@ -4,7 +4,7 @@
     "tabWidth": 4,
     "overrides": [
         {
-            "files": ["*.gazebo", "*.xacro", "*.ros2control"],
+            "files": ["*.gazebo", "*.xacro", "*.ros2control", "*.sdf"],
             "options": {
                 "parser": "xml"
             }

@@ -15,6 +15,7 @@ def generate_launch_description():
     pkg_dir = get_package_share_directory("zebra_description")
     xacro_file = os.path.join(pkg_dir, "urdf", "zebra.xacro")
     ros_gz_bridge_config = os.path.join(pkg_dir, "config", "ros_gz_bridge_gazebo.yaml")
+    world_file = os.path.join(pkg_dir, "worlds", "empty.sdf")
 
     # Arguments.
     use_sim_time = LaunchConfiguration("use_sim_time", default="true")
@@ -38,7 +39,7 @@ def generate_launch_description():
                 [FindPackageShare("ros_gz_sim"), "launch", "gz_sim.launch.py"]
             )
         ),
-        launch_arguments={"gz_args": "-r -v 4 empty.sdf"}.items(),
+        launch_arguments={"gz_args": f"-r -v 3 {world_file}"}.items(),
     )
 
     ros_gz_bridge = Node(
