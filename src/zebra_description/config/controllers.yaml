@@ -18,6 +18,7 @@ swerve_controller:
         half_length: 0.2375
         wheel_radius: 0.0625
         steer_threshold: 0.1
+        cmd_vel_timeout: 0.5
         odom_frame_id: "odom"
         base_frame_id: "base_link"
 

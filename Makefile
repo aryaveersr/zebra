@@ -32,7 +32,7 @@ display:
 	. install/setup.sh && ros2 launch zebra_description display.launch.py
 
 teleop:
-	ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p use_sim_time:=true
+	ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p use_sim_time:=true -p stamped:=true
 
 
 .PHONY: all clean export_compile_commands gazebo display teleop

@@ -13,6 +13,7 @@ find_package(rclcpp REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(nav_msgs REQUIRED)
+find_package(realtime_tools REQUIRED)
 
 add_library(
   ${PROJECT_NAME}
@@ -29,6 +30,7 @@ ament_target_dependencies(
   rclcpp_lifecycle
   tf2_ros
   nav_msgs
+  realtime_tools
 )
 
 target_include_directories(

@@ -1,11 +1,7 @@
 #include "swerve_controller/swerve_controller.hpp"
-#include "hardware_interface/types/hardware_interface_type_values.hpp"
-#include <array>
-#include <controller_interface/controller_interface_base.hpp>
+#include <hardware_interface/types/hardware_interface_type_values.hpp>
 #include <pluginlib/class_list_macros.hpp>
 #include <tf2/LinearMath/Quaternion.hpp>
-#include <utility>
-#include <vector>
 
 constexpr double PI = 3.14159265358979323846;
 
@@ -15,6 +11,17 @@ double wrap_angle(double angle) { return std::remainder(angle, 2.0 * PI); }
 namespace swerve_controller {
 
 SwerveController::SwerveController() : ControllerInterface() {
+  constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+
+  // Initializes the twist message with NaNs to indicate initial condition.
+  twist_msg_.twist.linear.x = nan;
+  twist_msg_.twist.linear.y = nan;
+  twist_msg_.twist.linear.z = nan;
+  twist_msg_.twist.angular.x = nan;
+  twist_msg_.twist.angular.y = nan;
+  twist_msg_.twist.angular.z = nan;
+  twist_msg_box_.set(twist_msg_);
+
   odom_msg_ = std::make_shared<nav_msgs::msg::Odometry>();
   tf_msg_ = std::make_shared<geometry_msgs::msg::TransformStamped>();
 }
@@ -27,6 +34,7 @@ controller_interface::CallbackReturn SwerveController::on_init() {
   node->declare_parameter<double>("half_length");
   node->declare_parameter<double>("wheel_radius");
   node->declare_parameter<double>("steer_threshold", 0.1);
+  node->declare_parameter<double>("cmd_vel_timeout", 0.5);
   node->declare_parameter<std::string>("odom_frame_id", "odom");
   node->declare_parameter<std::string>("base_frame_id", "base_link");
   node->declare_parameter<std::vector<std::string>>("wheel_joints",
@@ -35,9 +43,14 @@ controller_interface::CallbackReturn SwerveController::on_init() {
                                                     std::vector<std::string>{});
 
   // Subscribe to the twist command topic.
-  twist_sub_ = node->create_subscription<geometry_msgs::msg::Twist>(
-      "/cmd_vel", 10, [this](const geometry_msgs::msg::Twist::SharedPtr msg) {
-        this->twist_msg_ = msg;
+  twist_sub_ = node->create_subscription<geometry_msgs::msg::TwistStamped>(
+      "/cmd_vel", 10,
+      [this](const geometry_msgs::msg::TwistStamped::SharedPtr msg) {
+        if ((msg->header.stamp.sec == 0) && (msg->header.stamp.nanosec == 0)) {
+          msg->header.stamp = get_node()->now();
+        }
+
+        twist_msg_box_.set(*msg);
       });
 
   odom_pub_ = node->create_publisher<nav_msgs::msg::Odometry>("/odom", 10);
@@ -53,17 +66,21 @@ SwerveController::on_configure(const rclcpp_lifecycle::State &previous_state) {
   ControllerInterface::on_configure(previous_state);
   auto node = get_node();
 
-  double half_width, half_length;
+  double half_width, half_length, cmd_vel_timeout;
 
   // Read parameter values and configure the controller.
   node->get_parameter("wheel_joints", wheel_joints_);
   node->get_parameter("steering_joints", steering_joints_);
   node->get_parameter("wheel_radius", wheel_radius_);
   node->get_parameter("steer_threshold", steer_threshold_);
+  node->get_parameter("cmd_vel_timeout", cmd_vel_timeout);
   node->get_parameter("odom_frame_id", odom_frame_id_);
   node->get_parameter("base_frame_id", base_frame_id_);
   node->get_parameter("half_width", half_width);
   node->get_parameter("half_length", half_length);
+
+  // Convert cmd_vel_timeout to rclcpp::Duration.
+  cmd_vel_timeout_ = rclcpp::Duration::from_seconds(cmd_vel_timeout);
 
   // Validate parameter values.
   if (wheel_joints_.size() != 4 || steering_joints_.size() != 4) {
@@ -146,7 +163,6 @@ SwerveController::on_deactivate(const rclcpp_lifecycle::State &previous_state) {
 controller_interface::return_type
 SwerveController::update(const rclcpp::Time &time,
                          const rclcpp::Duration &period) {
-  (void)time;
   (void)period;
 
   // If we didn't receive the command interfaces we requested, return an error.
@@ -159,16 +175,26 @@ SwerveController::update(const rclcpp::Time &time,
     return controller_interface::return_type::ERROR;
   }
 
-  if (twist_msg_) {
-    // Update the motors if we have received a command.
+  // Try to update the last received twist message.
+  if (auto twist_msg = twist_msg_box_.try_get()) {
+    twist_msg_ = twist_msg.value();
+  }
+
+  if (isfinite(twist_msg_.twist.linear.x) &&
+      isfinite(twist_msg_.twist.angular.z) &&
+      (time - twist_msg_.header.stamp) < cmd_vel_timeout_) {
+    // If the twist message is valid and within the timeout, update the motors.
     auto result = update_motors();
+
     if (result != controller_interface::return_type::OK) {
       return result;
     }
   } else {
-    // If we haven't received a command, set all wheel joints to 0 and return.
-    for (std::size_t i = 0; i < 4; ++i) {
+    // Otherwise, set wheels to 0 (doesn't touch steering joints).
+    for (int i = 0; i < 4; ++i) {
       if (!command_interfaces_[i].set_value(0.0)) {
+        RCLCPP_ERROR(get_node()->get_logger(),
+                     "Failed to set value for wheel %d", i);
         return controller_interface::return_type::ERROR;
       }
     }
@@ -178,19 +204,17 @@ SwerveController::update(const rclcpp::Time &time,
 }
 
 controller_interface::return_type SwerveController::update_motors() {
-  // Calculate and update motor outputs for the wheel and steering joints.
-
   // Read the linear and angular velocity from the twist message.
-  auto v = twist_msg_->linear;
-  auto w = twist_msg_->angular.z;
+  auto v = twist_msg_.twist.linear;
+  auto w = twist_msg_.twist.angular.z;
 
-  // The speed and steering values for each wheel.
-  std::array<std::pair<double, double>, 4> speed_steer_values{};
+  for (int i = 0; i < 4; ++i) {
+    // Read the current steering angle from the state interface.
+    const double theta = state_interfaces_[4 + i].get_optional().value_or(0.0);
 
-  // Whether we have reached the target steering angle for all wheel.
-  bool is_steering_complete = true;
+    // Right side wheels are inverted.
+    const double sign = (i % 2 == 0) ? 1.0 : -1.0;
 
-  for (std::size_t i = 0; i < 4; ++i) {
     const double Ix = wheel_offsets_[i].first;
     const double Iy = wheel_offsets_[i].second;
 
@@ -200,9 +224,6 @@ controller_interface::return_type SwerveController::update_motors() {
     double vi = std::sqrt(vix * vix + viy * viy);
     double vtheta = -std::atan2(viy, vix);
 
-    // Read the current steering angle from the state interface.
-    const double theta = state_interfaces_[4 + i].get_optional().value_or(0.0);
-
     // If the difference to the target angle is greater than 90deg, reverse the
     // direction and wheel speed to reach it faster.
     if (vi > 1e-4 && std::abs(wrap_angle(vtheta - theta)) > PI / 2.0) {
@@ -210,46 +231,47 @@ controller_interface::return_type SwerveController::update_motors() {
       vi = -vi;
     }
 
-    // If we haven't reached the target angle, set the flag to false.
-    if (std::abs(wrap_angle(theta - vtheta)) > steer_threshold_) {
-      is_steering_complete = false;
-    }
-
-    speed_steer_values[i] = std::make_pair(vi, vtheta);
-  }
-
-  // Write the steering values to the command interfaces.
-  for (std::size_t i = 0; i < 4; ++i) {
-    if (!command_interfaces_[4 + i].set_value(speed_steer_values[i].second)) {
-      RCLCPP_ERROR(get_node()->get_logger(),
-                   "Failed to set value for steering joint %zu", i);
-      return controller_interface::return_type::ERROR;
-    }
-  }
-
-  // Write the speed values to the command interfaces.
-  for (std::size_t i = 0; i < 4; ++i) {
-    const double speed = speed_steer_values[i].first;
-
-    // The right wheels' speed has to be inverted.
-    const double sign = (i % 2 == 0) ? 1.0 : -1.0;
-
-    // If the steering is not complete or the speed is close to zero, set the
-    // value to 0.
-    if (!is_steering_complete || std::abs(speed) < 1e-4) {
+    // If the speed is 0, do not send any steer commands
+    if (std::abs(vi) < 1e-4) {
       if (!command_interfaces_[i].set_value(0.0)) {
         RCLCPP_ERROR(get_node()->get_logger(),
-                     "Failed to set value for wheel %zu", i);
+                     "Failed to set value for wheel %d", i);
         return controller_interface::return_type::ERROR;
       }
 
       continue;
     }
 
-    // Convert the speed to rad/s and write it.
-    if (!command_interfaces_[i].set_value(speed * sign / wheel_radius_)) {
+    // If we haven't finished steering to the target angle yet,
+    // set the speed to zero and keep steering.
+    if (std::abs(wrap_angle(theta - vtheta)) > steer_threshold_) {
+      if (!command_interfaces_[i].set_value(0.0)) {
+        RCLCPP_ERROR(get_node()->get_logger(),
+                     "Failed to set value for wheel %d", i);
+        return controller_interface::return_type::ERROR;
+      }
+
+      if (!command_interfaces_[4 + i].set_value(vtheta)) {
+        RCLCPP_ERROR(get_node()->get_logger(),
+                     "Failed to set value for steering %d", i);
+        return controller_interface::return_type::ERROR;
+      }
+
+      continue;
+    }
+
+    // If we've finished steering and have a non-zero speed,
+    // write the appropriate commands.
+
+    if (!command_interfaces_[i].set_value(vi * sign / wheel_radius_)) {
+      RCLCPP_ERROR(get_node()->get_logger(), "Failed to set value for wheel %d",
+                   i);
+      return controller_interface::return_type::ERROR;
+    }
+
+    if (!command_interfaces_[4 + i].set_value(vtheta)) {
       RCLCPP_ERROR(get_node()->get_logger(),
-                   "Failed to set value for wheel %zu", i);
+                   "Failed to set value for steering %d", i);
       return controller_interface::return_type::ERROR;
     }
   }
@@ -277,7 +299,7 @@ SwerveController::update_odometry(const rclcpp::Time &time,
   double vx = 0.0;
   double vy = 0.0;
 
-  for (std::size_t i = 0; i < 4; ++i) {
+  for (int i = 0; i < 4; ++i) {
     new_wheel_pos[i] = ((i % 2 == 0) ? 1.0 : -1.0) *
                        state_interfaces_[i].get_optional().value_or(0.0);
 
