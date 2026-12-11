@@ -18,7 +18,7 @@ def generate_launch_description():
     world_file = os.path.join(pkg_dir, "worlds", "empty.sdf")
 
     # Arguments.
-    use_sim_time = LaunchConfiguration("use_sim_time", default="true")
+    use_sim_time = LaunchConfiguration("use_sim_time")
 
     robot_state_publisher = Node(
         package="robot_state_publisher",

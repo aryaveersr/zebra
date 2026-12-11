@@ -31,6 +31,9 @@ gazebo: all
 display:
 	. install/setup.sh && ros2 launch zebra_description display.launch.py
 
+sensors:
+	. install/setup.sh && ros2 launch zebra_description sensors.launch.py
+
 teleop:
 	ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p use_sim_time:=true -p stamped:=true
 
